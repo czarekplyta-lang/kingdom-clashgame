@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kingdom Clash</title>
+<style>
+  :root {
+    --bg: #1b2430;
+    --panel: #243243;
+    --ink: #f2ead8;
+    --muted: #a9b4c2;
+    --gold: #e0b04a;
+    --line: #35465b;
+  }
+  @media (prefers-color-scheme: light) {
+    :root { --bg: #efe6d0; --panel: #fbf6e8; --ink: #1d2733; --muted: #566273; --gold: #9a6b10; --line: #d6c9a6; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: Georgia, "Times New Roman", serif; line-height: 1.6; }
+  header { text-align: center; padding: 56px 20px 32px; }
+  h1 { font-size: clamp(2.4rem, 8vw, 4.5rem); margin: 0; letter-spacing: .02em; color: var(--gold); }
+  header p { margin: 8px auto 0; max-width: 34em; color: var(--muted); }
+  main { max-width: 980px; margin: 0 auto; padding: 0 20px 64px; }
+  h2 { border-bottom: 2px solid var(--line); padding-bottom: 6px; margin-top: 48px; }
+  .gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+  figure { margin: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  figure svg { display: block; width: 100%; height: 260px; padding: 16px; background: #efe6d0; color: #000; }
+  figure img { display: block; width: 100%; height: 260px; object-fit: contain; padding: 16px; background: #efe6d0; }
+  figcaption { padding: 10px 12px; color: var(--muted); font-size: .95rem; }
+  .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+  .facts div { background: var(--panel); border: 1px solid var(--line); padding: 12px; border-radius: 6px; }
+  .facts b { display: block; color: var(--gold); }
+  ol li, ul li { margin-bottom: 6px; }
+  footer { text-align: center; color: var(--muted); padding: 24px; border-top: 1px solid var(--line); }
+/* Game board styles */
+#board { display: grid; grid-template-columns: repeat(8, 1fr); width: min(100%, 560px); aspect-ratio: 1; margin: 0 auto; border: 3px solid var(--line); }
+.sq { position: relative; border: 0; padding: 0; cursor: pointer; display: grid; place-items: center; }
+.sq.lt { background: #d8c9a0; }
+.sq.dk { background: #7d8a6a; }
+.sq.sel { outline: 3px solid var(--gold); outline-offset: -3px; }
+.sq.can::after { content: ""; position: absolute; width: 28%; height: 28%; border-radius: 50%; background: rgba(224, 176, 74, .85); }
+.sq:focus-visible { outline: 3px solid #fff; outline-offset: -3px; }
+.pc { position: relative; z-index: 1; width: 82%; height: 82%; border-radius: 50%; display: grid; place-items: center; }
+.pc svg { width: 78%; height: 78%; }
+.pc.w { background: #f6efdc; }
+.pc.b { background: #1b2430; }
+.pc.b { color: #fff; }
+.controls { display: flex; justify-content: space-between; align-items: center; width: min(100%, 560px); margin: 0 auto 12px; }
+#status { font-weight: bold; color: var(--gold); }
+#reset { font: inherit; padding: 6px 14px; background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 4px; cursor: pointer; }
+
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="king" viewBox="0 0 646 733">
+  <g fill="currentColor">
+    <rect x="308" y="61" width="50" height="126"/>
+    <rect x="258" y="98" width="150" height="51"/>
+    <path fill-rule="evenodd" d="M186,212 H480 L538,538 H127 Z M228,262 L187,488 H478 L437,262 Z"/>
+    <rect x="157" y="588" width="351" height="50"/>
+    <rect x="107" y="663" width="451" height="50"/>
+  </g>
+</symbol>
+<symbol id="queen" viewBox="0 0 646 733">
+  <g fill="none" stroke="currentColor" stroke-width="50" stroke-linejoin="miter">
+    <path d="M152,513 L190,262 L262,345 L333,232 L404,345 L476,262 L514,513 Z"/>
+  </g>
+  <g fill="currentColor">
+    <rect x="165" y="150" width="50" height="50"/>
+    <rect x="308" y="82" width="50" height="50"/>
+    <rect x="451" y="150" width="50" height="50"/>
+    <rect x="157" y="588" width="351" height="50"/>
+    <rect x="107" y="663" width="451" height="50"/>
+  </g>
+</symbol>
+<symbol id="bishop" viewBox="0 0 646 733">
+<polygon points="333,120 473,285 333,450 193,285" fill="none" stroke="currentColor" stroke-width="45" stroke-linejoin="miter"/>
+<rect x="243" y="495" width="180" height="45" fill="currentColor"/>
+<rect x="157" y="588" width="351" height="50" fill="currentColor"/>
+<rect x="107" y="663" width="451" height="50" fill="currentColor"/>
+</symbol>
+<symbol id="knight" viewBox="0 0 646 733">
+<polygon points="395,130 270,265 238,515 447,515" fill="none" stroke="currentColor" stroke-width="45" stroke-linejoin="miter"/>
+<rect x="157" y="588" width="351" height="50" fill="currentColor"/>
+<rect x="107" y="663" width="451" height="50" fill="currentColor"/>
+</symbol>
+<symbol id="rook" viewBox="0 0 646 733">
+<rect x="218" y="150" width="230" height="365" fill="none" stroke="currentColor" stroke-width="45"/>
+<rect x="157" y="588" width="351" height="50" fill="currentColor"/>
+<rect x="107" y="663" width="451" height="50" fill="currentColor"/>
+</symbol>
+<symbol id="pawn" viewBox="0 0 646 733">
+<circle cx="333" cy="200" r="125" fill="none" stroke="currentColor" stroke-width="50"/>
+<rect x="208" y="440" width="250" height="50" fill="currentColor"/>
+<rect x="157" y="588" width="351" height="50" fill="currentColor"/>
+<rect x="107" y="663" width="451" height="50" fill="currentColor"/>
+</symbol>
+</svg>
+<header>
+  <h1>Kingdom Clash</h1>
+  <p>A board game of rival kingdoms. Build your realm, raise armies, and take the crown.</p>
+</header>
+
+<main>
+  <section>
+    <h2>At a glance</h2>
+    <div class="facts">
+      <div><b>Players</b>2–4</div>
+      <div><b>Play time</b>45–60 min</div>
+      <div><b>Ages</b>10+</div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Play</h2>
+    <div class="controls"><span id="status"></span><button id="reset">New game</button></div>
+    <div id="board"></div>
+  </section>
+
+  <section>
+    <h2>Gallery</h2>
+    
+    <div class="gallery">
+      <figure><svg viewBox="0 0 646 733" role="img" aria-label="King"><use href="#king"/></svg><figcaption>King</figcaption></figure>
+      <figure><svg viewBox="0 0 646 733" role="img" aria-label="Regent, the Queen"><use href="#queen"/></svg><figcaption>Regent (Queen)</figcaption></figure>
+      <figure><svg viewBox="0 0 646 733" role="img" aria-label="Archer"><use href="#bishop"/></svg><figcaption>Archer</figcaption></figure>
+      <figure><svg viewBox="0 0 646 733" role="img" aria-label="Ashfang, the Knight"><use href="#knight"/></svg><figcaption>Ashfang (Knight)</figcaption></figure>
+      <figure><svg viewBox="0 0 646 733" role="img" aria-label="Guard, the Rook"><use href="#rook"/></svg><figcaption>Guard (Rook)</figcaption></figure>
+      <figure><svg viewBox="0 0 646 733" role="img" aria-label="Soldier, the Pawn"><use href="#pawn"/></svg><figcaption>Soldier (Pawn)</figcaption></figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>How to play</h2>
+    <ol>
+      <li>Each player starts with a castle and a small army.</li>
+      <li>On your turn, gather resources, then build or recruit.</li>
+      <li>Move your armies and fight for territory.</li>
+      <li>Win by capturing your rivals' castles or holding the most land at the end.</li>
+    </ol>
+    <p><em>Replace these placeholder rules with your real ones.</em></p>
+  </section>
+</main>
+
+<footer>Kingdom Clash</footer>
+<script>
+// Kingdom Clash - two-player game on one screen. Capture the enemy King to win.
+// Assumed rules (edit to match yours): chess-style movement, Archer moves like a bishop,
+// Guard like a rook, Soldier like a pawn, Regent like a queen. No check rules.
+const IMG = { K: 'king', Q: 'queen', A: 'bishop', N: 'knight', R: 'rook', P: 'pawn' };
+const NAME = { K: 'King', Q: 'Regent', A: 'Archer', N: 'Ashfang', R: 'Guard', P: 'Soldier' };
+const TEAM = { w: 'Light', b: 'Dark' };
+const BACK = ['R', 'N', 'A', 'Q', 'K', 'A', 'N', 'R'];
+
+let board, turn, selected, moves, over;
+
+function reset() {
+  board = Array.from({ length: 8 }, () => Array(8).fill(null));
+  BACK.forEach((t, c) => {
+    board[0][c] = { t, side: 'b' };
+    board[1][c] = { t: 'P', side: 'b' };
+    board[6][c] = { t: 'P', side: 'w' };
+    board[7][c] = { t, side: 'w' };
+  });
+  turn = 'w'; selected = null; moves = []; over = false;
+  render();
+}
+
+const inside = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
+
+function slide(r, c, side, dirs, out) {
+  for (const [dr, dc] of dirs) {
+    let y = r + dr, x = c + dc;
+    while (inside(y, x)) {
+      const p = board[y][x];
+      if (!p) out.push([y, x]);
+      else { if (p.side !== side) out.push([y, x]); break; }
+      y += dr; x += dc;
+    }
+  }
+}
+
+function legalMoves(r, c) {
+  const p = board[r][c], out = [], side = p.side;
+  const ORTH = [[1,0],[-1,0],[0,1],[0,-1]], DIAG = [[1,1],[1,-1],[-1,1],[-1,-1]];
+  if (p.t === 'R') slide(r, c, side, ORTH, out);
+  if (p.t === 'A') slide(r, c, side, DIAG, out);
+  if (p.t === 'Q') slide(r, c, side, ORTH.concat(DIAG), out);
+  if (p.t === 'K' || p.t === 'N') {
+    const steps = p.t === 'K' ? ORTH.concat(DIAG)
+      : [[2,1],[2,-1],[-2,1],[-2,-1],[1,2],[1,-2],[-1,2],[-1,-2]];
+    for (const [dr, dc] of steps) {
+      const y = r + dr, x = c + dc;
+      if (inside(y, x) && (!board[y][x] || board[y][x].side !== side)) out.push([y, x]);
+    }
+  }
+  if (p.t === 'P') {
+    const d = side === 'w' ? -1 : 1, start = side === 'w' ? 6 : 1;
+    if (inside(r + d, c) && !board[r + d][c]) {
+      out.push([r + d, c]);
+      if (r === start && !board[r + 2 * d][c]) out.push([r + 2 * d, c]);
+    }
+    for (const dc of [-1, 1]) {
+      const y = r + d, x = c + dc;
+      if (inside(y, x) && board[y][x] && board[y][x].side !== side) out.push([y, x]);
+    }
+  }
+  return out;
+}
+
+function click(r, c) {
+  if (over) return;
+  const here = board[r][c];
+  if (selected && moves.some(([y, x]) => y === r && x === c)) {
+    const [sr, sc] = selected, p = board[sr][sc], taken = board[r][c];
+    board[r][c] = p; board[sr][sc] = null;
+    if (p.t === 'P' && (r === 0 || r === 7)) p.t = 'Q'; // Soldier reaching the far edge becomes a Regent
+    if (taken && taken.t === 'K') over = TEAM[turn] + ' wins!';
+    else turn = turn === 'w' ? 'b' : 'w';
+    selected = null; moves = [];
+  } else if (here && here.side === turn) {
+    selected = [r, c]; moves = legalMoves(r, c);
+  } else { selected = null; moves = []; }
+  render();
+}
+
+function render() {
+  const el = document.getElementById('board');
+  el.innerHTML = '';
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+    const sq = document.createElement('button');
+    sq.className = 'sq ' + ((r + c) % 2 ? 'dk' : 'lt');
+    if (selected && selected[0] === r && selected[1] === c) sq.classList.add('sel');
+    if (moves.some(([y, x]) => y === r && x === c)) sq.classList.add('can');
+    const p = board[r][c];
+    if (p) {
+      sq.innerHTML = `<span class="pc ${p.side}"><svg viewBox="0 0 646 733" aria-hidden="true"><use href="#${IMG[p.t]}"/></svg></span>`;
+      sq.setAttribute('aria-label', `${TEAM[p.side]} ${NAME[p.t]}`);
+    }
+    sq.onclick = () => click(r, c);
+    el.appendChild(sq);
+  }
+  document.getElementById('status').textContent = over || TEAM[turn] + ' to move';
+}
+
+document.getElementById('reset').onclick = reset;
+reset();
+</script>
+</body>
+</html>
