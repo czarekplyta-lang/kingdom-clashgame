@@ -48,7 +48,7 @@
 .pc.b { color: #000; }
 .controls { display: flex; justify-content: space-between; align-items: center; width: min(100%, 400px); margin: 0 auto 12px; }
 #status { font-weight: bold; color: var(--gold); }
-#reset, #host, #join { font: inherit; padding: 6px 14px; background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 4px; cursor: pointer; }
+#reset, #host, #join, #local { font: inherit; padding: 6px 14px; background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 4px; cursor: pointer; }
 
 #code { font: inherit; width: 8em; padding: 6px 8px; text-transform: uppercase; background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 4px; }
   .net { text-align: center; color: var(--muted); min-height: 1.6em; }
@@ -125,7 +125,8 @@
     <h2>Play</h2>
     <div class="controls"><span id="status"></span><button id="reset">New game</button></div>
     <div class="controls"><button id="host">Host online game</button><span><input id="code" placeholder="Room code" maxlength="5" aria-label="Room code"> <button id="join">Join</button></span></div>
-    <p id="net" class="net"></p>
+    <div class="controls"><button id="local">Play on one screen</button></div>
+    <p id="net" class="net">Host or join an online game to play. Your opponent's pieces can't be moved by you.</p>
     <div id="board"></div>
   </section>
 
@@ -184,7 +185,8 @@ const TEAM = { w: 'Light', b: 'Dark' };
 const BACK = ['R', 'N', 'A', 'Q', 'K', 'A', 'N', 'R'];
 
 let board, turn, selected, moves, over;
-let peer = null, conn = null, mySide = null; // mySide stays null for local play on one screen
+let peer = null, conn = null, mySide = null; // mySide is Light or Dark once an online game starts
+let localOK = false; // true only if you press "Play on one screen"
 
 function reset() {
   board = Array.from({ length: 8 }, () => Array(8).fill(null));
@@ -251,7 +253,8 @@ function applyMove(sr, sc, r, c) {
 
 function click(r, c) {
   if (over) return;
-  if (mySide && turn !== mySide) return; // online: wait for your turn
+  if (!mySide && !localOK) { setNet('Host or join an online game first, or press Play on one screen.'); return; }
+  if (mySide && turn !== mySide) return; // online: you can only move your own pieces on your turn
   const here = board[r][c];
   if (selected && moves.some(([y, x]) => y === r && x === c)) {
     const [sr, sc] = selected;
@@ -302,7 +305,7 @@ function onData(m) {
 }
 
 function wire(c) {
-  const start = () => { reset(); setNet('Connected. You are ' + TEAM[mySide] + '. Light moves first.'); };
+  const start = () => { localOK = false; reset(); setNet('Connected. You are ' + TEAM[mySide] + '. Light moves first.'); };
   if (c.open) start(); else c.on('open', start);
   c.on('data', onData);
   c.on('close', () => { conn = null; mySide = null; setNet('Your opponent left. You are back to one-screen play.'); render(); });
@@ -350,6 +353,7 @@ function kingSpot(side) {
 
 function hint() {
   if (over) return 'The game is over. Press New game to play again!';
+  if (!mySide && !localOK) return 'Host or join an online game first, then ask me for hints!';
   if (mySide && turn !== mySide) return "It's not your turn yet. Ask me again when it is!";
   const side = turn, foe = side === 'w' ? 'b' : 'w';
   const k = kingSpot(side);
@@ -388,6 +392,7 @@ document.getElementById('mittens').onclick = () => {
 
 document.getElementById('reset').onclick = () => { reset(); send({ type: 'reset' }); };
 document.getElementById('host').onclick = host;
+document.getElementById('local').onclick = () => { if (conn) return; localOK = true; reset(); setNet('One-screen mode: both sides play on this screen.'); };
 document.getElementById('join').onclick = join;
 reset();
 </script>
